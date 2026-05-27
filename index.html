@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frutas al Rescate</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#8BC34A,#4CAF50);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:white;
+}
+
+.container{
+    text-align:center;
+    width:90%;
+}
+
+h1{
+    margin-bottom:20px;
+    font-size:45px;
+}
+
+button{
+    padding:15px 25px;
+    margin:10px;
+    border:none;
+    border-radius:12px;
+    font-size:18px;
+    cursor:pointer;
+    background:white;
+    color:#333;
+    transition:0.3s;
+    width:260px;
+    font-weight:bold;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+.hidden{
+    display:none;
+}
+
+#board{
+    display:grid;
+    gap:12px;
+    justify-content:center;
+    margin-top:20px;
+}
+
+.card{
+    width:100px;
+    height:100px;
+    background:#2E7D32;
+    border-radius:12px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:55px;
+    cursor:pointer;
+    transition:0.2s;
+    color:transparent;
+    overflow:hidden;
+    box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+.card.revealed{
+    background:white;
+    color:black;
+    transform:scale(1.08);
+}
+
+.info{
+    display:flex;
+    justify-content:space-around;
+    margin-top:15px;
+    font-size:22px;
+    flex-wrap:wrap;
+}
+
+#countdown{
+    font-size:80px;
+    margin-top:20px;
+}
+
+.start-text{
+    margin-top:15px;
+    font-size:20px;
+}
+
+.score{
+    color:yellow;
+    font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- INICIO -->
+    <div id="startScreen">
+
+        <h1>🍓 Frutas al Rescate 🍍</h1>
+
+        <p class="start-text">
+            Presiona ENTER para iniciar
+        </p>
+
+    </div>
+
+    <!-- MENU -->
+    <div id="menuScreen" class="hidden">
+
+        <h1>Selecciona un Nivel</h1>
+
+        <button onclick="prepareGame(1,4,20)">
+            🟢 Nivel 1 - Fácil
+            <br><br>
+            4 pares | 20 segundos
+        </button>
+
+        <button onclick="prepareGame(2,6,30)">
+            🟡 Nivel 2 - Medio
+            <br><br>
+            6 pares | 30 segundos
+        </button>
+
+        <button onclick="prepareGame(3,8,40)">
+            🔴 Nivel 3 - Difícil
+            <br><br>
+            8 pares | 40 segundos
+        </button>
+
+    </div>
+
+    <!-- CUENTA REGRESIVA -->
+    <div id="countdownScreen" class="hidden">
+
+        <h1>Comenzando...</h1>
+
+        <div id="countdown">3</div>
+
+    </div>
+
+    <!-- JUEGO -->
+    <div id="gameScreen" class="hidden">
+
+        <div class="info">
+
+            <div id="levelText"></div>
+
+            <div id="timer"></div>
+
+            <div id="scoreText" class="score">
+                ⭐ Puntaje: 0
+            </div>
+
+        </div>
+
+        <div id="board"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+const fruits = [
+    "🍎","🍌","🍇","🍉",
+    "🍍","🍓","🥝","🍒"
+];
+
+let firstCard = null;
+let secondCard = null;
+let lockBoard = false;
+let matches = 0;
+let totalPairs = 0;
+let currentLevel = 1;
+let gameTimer;
+let timeLeft = 0;
+let score = 0;
+
+/* ENTER PARA INICIAR */
+
+document.addEventListener("keydown",function(event){
+
+    if(event.key === "Enter"){
+
+        const startScreen =
+        document.getElementById("startScreen");
+
+        if(!startScreen.classList.contains("hidden")){
+
+            showMenu();
+        }
+    }
+});
+
+function showMenu(){
+
+    document.getElementById("startScreen")
+    .classList.add("hidden");
+
+    document.getElementById("menuScreen")
+    .classList.remove("hidden");
+}
+
+function prepareGame(level,pairs,time){
+
+    currentLevel = level;
+    totalPairs = pairs;
+    timeLeft = time;
+
+    document.getElementById("menuScreen")
+    .classList.add("hidden");
+
+    document.getElementById("countdownScreen")
+    .classList.remove("hidden");
+
+    let countdown = 3;
+
+    document.getElementById("countdown")
+    .innerText = countdown;
+
+    const interval = setInterval(()=>{
+
+        countdown--;
+
+        document.getElementById("countdown")
+        .innerText = countdown;
+
+        if(countdown === 0){
+
+            clearInterval(interval);
+
+            document.getElementById("countdownScreen")
+            .classList.add("hidden");
+
+            startGame(pairs,time);
+        }
+
+    },1000);
+}
+
+function startGame(pairs,time){
+
+    document.getElementById("gameScreen")
+    .classList.remove("hidden");
+
+    matches = 0;
+
+    firstCard = null;
+    secondCard = null;
+
+    document.getElementById("levelText")
+    .innerText = "🎮 Nivel " + currentLevel;
+
+    createBoard(pairs);
+
+    startTimer(time);
+
+    updateScore();
+}
+
+function createBoard(pairs){
+
+    const board =
+    document.getElementById("board");
+
+    board.innerHTML = "";
+
+    let selected =
+    fruits.slice(0,pairs);
+
+    let cards =
+    [...selected,...selected];
+
+    cards.sort(()=>Math.random()-0.5);
+
+    if(cards.length === 8){
+
+        board.style.gridTemplateColumns =
+        "repeat(4,100px)";
+    }
+
+    else if(cards.length === 12){
+
+        board.style.gridTemplateColumns =
+        "repeat(6,100px)";
+    }
+
+    else{
+
+        board.style.gridTemplateColumns =
+        "repeat(8,100px)";
+    }
+
+    cards.forEach(fruit=>{
+
+        const card =
+        document.createElement("div");
+
+        card.classList.add("card");
+
+        card.dataset.fruit = fruit;
+
+        card.innerText = fruit;
+
+        card.addEventListener("click",flipCard);
+
+        board.appendChild(card);
+
+    });
+}
+
+function flipCard(){
+
+    if(lockBoard) return;
+
+    if(this === firstCard) return;
+
+    this.classList.add("revealed");
+
+    if(!firstCard){
+
+        firstCard = this;
+        return;
+    }
+
+    secondCard = this;
+
+    checkMatch();
+}
+
+function checkMatch(){
+
+    let isMatch =
+    firstCard.dataset.fruit ===
+    secondCard.dataset.fruit;
+
+    if(isMatch){
+
+        disableCards();
+
+        matches++;
+
+        score += 10;
+
+        updateScore();
+
+        if(matches === totalPairs){
+
+            clearInterval(gameTimer);
+
+            setTimeout(()=>{
+
+                if(currentLevel === 1){
+
+                    prepareGame(2,6,30);
+
+                }
+
+                else if(currentLevel === 2){
+
+                    prepareGame(3,8,40);
+
+                }
+
+                else{
+
+                    alert(
+                    "🎉 ¡Ganaste todos los niveles!\n\n⭐ Puntaje Final: "
+                    + score
+                    );
+
+                    location.reload();
+                }
+
+            },500);
+        }
+
+    }
+
+    else{
+
+        /* RESTAR PUNTOS */
+
+        score -= 5;
+
+        if(score < 0){
+
+            score = 0;
+        }
+
+        updateScore();
+
+        unflipCards();
+    }
+}
+
+function updateScore(){
+
+    document.getElementById("scoreText")
+    .innerText = "⭐ Puntaje: " + score;
+}
+
+function disableCards(){
+
+    firstCard.removeEventListener(
+    "click",flipCard);
+
+    secondCard.removeEventListener(
+    "click",flipCard);
+
+    resetBoard();
+}
+
+function unflipCards(){
+
+    lockBoard = true;
+
+    setTimeout(()=>{
+
+        firstCard.classList.remove("revealed");
+
+        secondCard.classList.remove("revealed");
+
+        resetBoard();
+
+    },150);
+}
+
+function resetBoard(){
+
+    [firstCard,secondCard,lockBoard] =
+    [null,null,false];
+}
+
+function startTimer(time){
+
+    clearInterval(gameTimer);
+
+    timeLeft = time;
+
+    document.getElementById("timer")
+    .innerText = "⏰ " + timeLeft + "s";
+
+    gameTimer = setInterval(()=>{
+
+        timeLeft--;
+
+        document.getElementById("timer")
+        .innerText = "⏰ " + timeLeft + "s";
+
+        if(timeLeft <= 0){
+
+            clearInterval(gameTimer);
+
+            alert(
+            "⏰ Tiempo terminado\n\n⭐ Puntaje: "
+            + score
+            );
+
+            location.reload();
+        }
+
+    },1000);
+}
+
+</script>
+
+</body>
+</html>
